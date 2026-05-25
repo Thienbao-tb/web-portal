@@ -1,0 +1,345 @@
+================================================================================
+TÍCH HỢP NOTIFICATION SETTINGS VÀO HỆ THỐNG GỬI THÔNG BÁO
+Ngày: 03/01/2026
+================================================================================
+
+MỤC TIÊU:
+- Cho phép user bật/tắt các loại thông báo (đơn hàng, giao hàng, khuyến mãi, hệ thống)
+- Hệ thống sẽ kiểm tra settings của user TRƯỚC KHI gửi notification
+- Nếu user đã tắt loại thông báo đó → không gửi push notification
+
+================================================================================
+FILE 1: app/Models/NotificationSetting.php
+================================================================================
+
+THAY ĐỔI 1.1: Thêm import NotificationType enum
+-------------------------------------------------------------------------------
+TRƯỚC:
+    use Illuminate\Database\Eloquent\Model;
+
+SAU:
+    use App\Enums\NotificationType;
+    use Illuminate\Database\Eloquent\Model;
+
+LÝ DO:
+- Cần import NotificationType để sử dụng trong method mới
+- NotificationType chứa các loại thông báo: ORDER_PROCESSING, ORDER_SHIPPING,
+  ORDER_COMPLETED, PAYMENT_PAID, PROMOTION, SYSTEM, v.v.
+
+-------------------------------------------------------------------------------
+THAY ĐỔI 1.2: Thêm method canSendNotificationType()
+-------------------------------------------------------------------------------
+THÊM MỚI:
+    /**
+     * Kiểm tra có được gửi thông báo theo NotificationType không
+     */
+    public function canSendNotificationType(NotificationType $type): bool
+    {
+        // Nếu tắt hẳn push thì không gửi
+        if (!$this->push_enabled) {
+            return false;
+        }
+
+        // Map NotificationType sang setting category
+        $settingType = $this->mapNotificationTypeToSetting($type);
+
+        return $this->canSendNotification($settingType);
+    }
+
+LÝ DO:
+- Method cũ canSendNotification() nhận string ('order', 'delivery'...)
+- Nhưng hệ thống dùng NotificationType enum
+- Cần method mới để bridge giữa NotificationType và settings
+
+-------------------------------------------------------------------------------
+THAY ĐỔI 1.3: Thêm method mapNotificationTypeToSetting()
+-------------------------------------------------------------------------------
+THÊM MỚI:
+    /**
+     * Map NotificationType enum sang setting category
+     */
+    protected function mapNotificationTypeToSetting(NotificationType $type): string
+    {
+        return match ($type) {
+            // Các thông báo về đơn hàng
+            NotificationType::ORDER_CONFIRMED,
+            NotificationType::ORDER_PROCESSING,
+            NotificationType::ORDER_COMPLETED,
+            NotificationType::ORDER_FAILED,
+            NotificationType::PAYMENT_PAID,
+            NotificationType::PAYMENT_PARTIAL => 'order',
+
+            // Thông báo về giao hàng
+            NotificationType::ORDER_SHIPPING => 'delivery',
+
+            // Thông báo khuyến mãi
+            NotificationType::PROMOTION => 'promotion',
+
+            // Thông báo hệ thống
+            NotificationType::SYSTEM => 'system',
+
+            default => 'system',
+        };
+    }
+
+LÝ DO:
+- Bảng notification_settings có 4 cột toggle:
+  + order_updates (đơn hàng)
+  + delivery_updates (giao hàng)
+  + promotion_updates (khuyến mãi)
+  + system_updates (hệ thống)
+
+- Nhưng NotificationType có nhiều loại hơn:
+  + ORDER_CONFIRMED, ORDER_PROCESSING, ORDER_COMPLETED... → thuộc 'order'
+  + ORDER_SHIPPING → thuộc 'delivery' (vì là thông báo giao hàng)
+  + PAYMENT_PAID, PAYMENT_PARTIAL → thuộc 'order' (liên quan đơn hàng)
+  + PROMOTION → thuộc 'promotion'
+  + SYSTEM → thuộc 'system'
+
+- Cần mapping để biết NotificationType nào thuộc category nào
+
+================================================================================
+FILE 2: app/Enums/NotificationStatus.php
+================================================================================
+
+THAY ĐỔI 2.1: Thêm status BLOCKED
+-------------------------------------------------------------------------------
+TRƯỚC:
+    enum NotificationStatus: string
+    {
+        case PENDING = 'pending';
+        case SENT = 'sent';
+        case FAILED = 'failed';
+    }
+
+SAU:
+    enum NotificationStatus: string
+    {
+        case PENDING = 'pending';
+        case SENT = 'sent';
+        case FAILED = 'failed';
+        case BLOCKED = 'blocked'; // Bị chặn bởi user settings
+    }
+
+LÝ DO:
+- Khi user tắt notification, ta vẫn tạo record trong bảng notifications
+- Nhưng cần đánh dấu là "blocked" thay vì "failed"
+- FAILED = lỗi kỹ thuật (FCM error, network error...)
+- BLOCKED = user đã tắt loại thông báo này
+- Phân biệt để sau này có thể:
+  + Thống kê bao nhiêu notification bị block
+  + Debug khi user hỏi "sao tôi không nhận được thông báo?"
+
+================================================================================
+FILE 3: app/Services/Notification/NotificationService.php
+================================================================================
+
+THAY ĐỔI 3.1: Thêm import NotificationSetting
+-------------------------------------------------------------------------------
+TRƯỚC:
+    use App\Models\Notification;
+    use App\Models\NotificationLog;
+    use App\Models\User;
+
+SAU:
+    use App\Models\Notification;
+    use App\Models\NotificationLog;
+    use App\Models\NotificationSetting;
+    use App\Models\User;
+
+LÝ DO:
+- Cần truy vấn bảng notification_settings để kiểm tra settings của user
+
+-------------------------------------------------------------------------------
+THAY ĐỔI 3.2: Thêm method canSendToUser()
+-------------------------------------------------------------------------------
+THÊM MỚI:
+    /**
+     * Kiểm tra user có cho phép nhận notification type này không
+     *
+     * @param int $userId
+     * @param NotificationType $type
+     * @return bool
+     */
+    public function canSendToUser(int $userId, NotificationType $type): bool
+    {
+        // Lấy settings của user
+        $settings = NotificationSetting::where('customer_id', $userId)->first();
+
+        // Nếu chưa có settings -> mặc định cho phép gửi
+        if (!$settings) {
+            return true;
+        }
+
+        return $settings->canSendNotificationType($type);
+    }
+
+LÝ DO:
+- Cần method để kiểm tra TRƯỚC KHI gửi notification
+- Nếu user chưa có record trong notification_settings → mặc định cho phép
+  (vì user mới chưa thiết lập gì = mặc định bật tất cả)
+- Gọi đến NotificationSetting->canSendNotificationType() để check
+
+-------------------------------------------------------------------------------
+THAY ĐỔI 3.3: Cập nhật method sendToUser() - thêm logic kiểm tra settings
+-------------------------------------------------------------------------------
+TRƯỚC:
+    public function sendToUser(Notification $notification, User $user)
+    {
+        // Lấy tất cả device tokens active của user
+        $deviceTokens = $user->activeDeviceTokens()->get();
+        ...
+    }
+
+SAU:
+    public function sendToUser(Notification $notification, User $user)
+    {
+        // Kiểm tra user settings trước khi gửi
+        if (!$this->canSendToUser($user->id, $notification->type)) {
+            Log::info('Notification blocked by user settings', [
+                'notification_id' => $notification->id,
+                'user_id' => $user->id,
+                'type' => $notification->type->value,
+            ]);
+
+            // Đánh dấu notification là đã bị chặn bởi settings
+            $notification->update(['status' => NotificationStatus::BLOCKED]);
+
+            return [
+                'success' => false,
+                'message' => 'Notification blocked by user settings',
+                'blocked_by_settings' => true,
+            ];
+        }
+
+        // Lấy tất cả device tokens active của user
+        $deviceTokens = $user->activeDeviceTokens()->get();
+        ...
+    }
+
+LÝ DO:
+- Đây là ĐIỂM CHẶN CHÍNH của toàn bộ hệ thống
+- TRƯỚC KHI gửi FCM → kiểm tra settings
+- Nếu user đã tắt:
+  + Log lại để debug
+  + Update status = BLOCKED (không phải FAILED)
+  + Return với flag blocked_by_settings = true
+  + KHÔNG gửi đến FCM → tiết kiệm quota FCM
+
+================================================================================
+FILE 4: app/Jobs/SendOrderNotificationJob.php
+================================================================================
+
+THAY ĐỔI 4.1: Thêm log notification type
+-------------------------------------------------------------------------------
+TRƯỚC:
+    Log::info('Processing SendOrderNotificationJob', [
+        'notification_id' => $this->notification->id,
+        'user_id' => $this->userId,
+    ]);
+
+SAU:
+    Log::info('Processing SendOrderNotificationJob', [
+        'notification_id' => $this->notification->id,
+        'user_id' => $this->userId,
+        'type' => $this->notification->type->value,
+    ]);
+
+LÝ DO:
+- Thêm type vào log để dễ debug
+- Khi xem log, biết ngay notification này là loại gì
+
+-------------------------------------------------------------------------------
+THAY ĐỔI 4.2: Xử lý trường hợp bị block bởi settings
+-------------------------------------------------------------------------------
+TRƯỚC:
+    // Gửi notification
+    $result = $notificationService->sendToUser($this->notification, $user);
+
+    Log::info('SendOrderNotificationJob completed', [
+        'notification_id' => $this->notification->id,
+        'user_id' => $this->userId,
+        'success_count' => $result['success_count'],
+        'failure_count' => $result['failure_count'],
+    ]);
+
+SAU:
+    // Gửi notification (service sẽ tự kiểm tra settings)
+    $result = $notificationService->sendToUser($this->notification, $user);
+
+    // Nếu bị chặn bởi settings, không cần log success/failure
+    if (isset($result['blocked_by_settings']) && $result['blocked_by_settings']) {
+        Log::info('SendOrderNotificationJob skipped - blocked by user settings', [
+            'notification_id' => $this->notification->id,
+            'user_id' => $this->userId,
+            'type' => $this->notification->type->value,
+        ]);
+        return;
+    }
+
+    Log::info('SendOrderNotificationJob completed', [
+        'notification_id' => $this->notification->id,
+        'user_id' => $this->userId,
+        'success_count' => $result['success_count'] ?? 0,
+        'failure_count' => $result['failure_count'] ?? 0,
+    ]);
+
+LÝ DO:
+- NotificationService->sendToUser() trả về blocked_by_settings = true khi bị chặn
+- Job cần xử lý case này riêng:
+  + Log riêng cho case bị block
+  + Return sớm, không cần log success/failure
+- Thêm ?? 0 để tránh lỗi khi success_count/failure_count không tồn tại
+
+================================================================================
+LUỒNG HOẠT ĐỘNG SAU KHI TÍCH HỢP:
+================================================================================
+
+1. ErpOrderObserver bắt sự kiện (created/updated)
+   ↓
+2. Gọi sendNotification() → tạo Notification record (status = PENDING)
+   ↓
+3. Dispatch SendOrderNotificationJob
+   ↓
+4. Job gọi NotificationService->sendToUser()
+   ↓
+5. [MỚI] NotificationService kiểm tra canSendToUser()
+   ↓
+   ├── Nếu user tắt notification:
+   │   → Update status = BLOCKED
+   │   → Return blocked_by_settings = true
+   │   → Job log "skipped" và return
+   │   → KHÔNG gửi FCM
+   │
+   └── Nếu user cho phép:
+       → Lấy device tokens
+       → Gửi FCM
+       → Update status = SENT hoặc FAILED
+
+================================================================================
+VÍ DỤ THỰC TẾ:
+================================================================================
+
+CASE 1: User tắt "order_updates" trong settings
+- Đơn hàng chuyển sang "completed"
+- Hệ thống tạo notification type = ORDER_COMPLETED
+- mapNotificationTypeToSetting(ORDER_COMPLETED) → 'order'
+- canSendNotification('order') → false (vì order_updates = false)
+- Notification status = BLOCKED
+- KHÔNG gửi FCM
+
+CASE 2: User tắt "delivery_updates" trong settings
+- Đơn hàng chuyển sang "delivering"
+- Hệ thống tạo notification type = ORDER_SHIPPING
+- mapNotificationTypeToSetting(ORDER_SHIPPING) → 'delivery'
+- canSendNotification('delivery') → false (vì delivery_updates = false)
+- Notification status = BLOCKED
+- KHÔNG gửi FCM
+
+CASE 3: User tắt hoàn toàn "push_enabled"
+- Bất kỳ notification nào
+- canSendNotificationType() check push_enabled = false
+- Return false ngay lập tức
+- KHÔNG gửi bất kỳ notification nào
+
+================================================================================

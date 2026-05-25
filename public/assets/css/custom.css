@@ -1,0 +1,373 @@
+/* Active menu item styles */
+.nav-sidebar .nav-item .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-weight: 500;
+}
+
+.nav-sidebar .nav-item .nav-link.active i,
+.nav-sidebar .nav-item .nav-link.active .nav-icon-wrapper i {
+    color: #fff !important;
+}
+
+/* .nav-sidebar .nav-item .nav-link.active .nav-icon-wrapper {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+} */
+
+/* Hover effect for menu items */
+.nav-sidebar .nav-item .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.nav-sidebar .nav-item .nav-link:hover .nav-icon-wrapper {
+    transform: scale(1.1);
+    transition: transform 0.2s ease;
+}
+
+/* Badge styles for active menu */
+.nav-sidebar .nav-item .nav-link.active .badge {
+    background-color: #fff !important;
+    color: #333;
+}
+
+/* Transition effects */
+.nav-sidebar .nav-item .nav-link,
+.nav-sidebar .nav-item .nav-link .nav-icon-wrapper {
+    transition: all 0.2s ease-in-out;
+}
+
+/* Icon wrapper styles */
+.nav-icon-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+/* Active state for icon wrappers */
+.nav-link.active .nav-icon-wrapper {
+    transform: scale(1.1);
+}
+
+/* Sidebar section headers */
+.nav-item-header {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    padding: 1rem 1.5rem 0.5rem;
+}
+
+/* Sidebar resize button */
+.sidebar-control {
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+}
+
+.sidebar-control:hover {
+    opacity: 1;
+}
+
+/* Mobile sidebar toggle */
+.sidebar-mobile-main-toggle {
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+}
+
+.sidebar-mobile-main-toggle:hover {
+    opacity: 1;
+}
+
+/* Logo styles */
+.sidebar-logo img {
+    transition: transform 0.2s ease;
+}
+
+.sidebar-logo:hover img {
+    transform: scale(1.05);
+}
+
+/* Sidebar background */
+/* .sidebar-dark {
+    background: linear-gradient(to bottom, #1a1a1a, #2d2d2d);
+} */
+
+/* Sidebar header */
+.sidebar-section.border-bottom {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Badge styles */
+.badge {
+    font-weight: 500;
+    padding: 0.35em 0.65em;
+    font-size: 0.75em;
+}
+
+/* Menu item text */
+.nav-link span {
+    font-weight: 400;
+    transition: font-weight 0.2s ease;
+}
+
+.nav-link.active span {
+    font-weight: 500;
+}
+
+/* Hub dropdown menu */
+.hub-dropdown {
+    position: absolute !important;
+    left: 0 !important;
+    top: 100% !important;
+    background: #252B36;
+    border-radius: 8px;
+    width: 100% !important;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    display: none;
+    max-height: 300px !important;
+    overflow-y: auto !important;
+    z-index: 99999 !important;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    margin-top: 5px !important;
+}
+
+/* Custom scrollbar for hub dropdown */
+.hub-dropdown::-webkit-scrollbar {
+    width: 6px !important;
+}
+
+.hub-dropdown::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.05) !important;
+    border-radius: 3px !important;
+}
+
+.hub-dropdown::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.2) !important;
+    border-radius: 3px !important;
+}
+
+.hub-dropdown::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.3) !important;
+}
+
+/* Hub dropdown header - keep it fixed */
+.hub-dropdown-header {
+    position: sticky !important;
+    top: 0 !important;
+    background: #252B36 !important;
+    padding: 12px 16px;
+    color: #fff;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    width: 100%;
+    z-index: 1 !important;
+}
+
+/* Ensure dropdown container is positioned correctly */
+.nav-item {
+    position: relative !important;
+}
+
+.check-navbar {
+    position: relative !important;
+}
+
+/* Show dropdown on click */
+.check-navbar.show .hub-dropdown {
+    display: block !important;
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Remove hover behavior */
+.check-navbar:hover .hub-dropdown {
+    display: none;
+}
+
+/* Hub dropdown items styling */
+.hub-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.hub-dropdown-item:last-child {
+    border-bottom: none;
+}
+
+.hub-dropdown-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+}
+
+.hub-name {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.hub-count {
+    background: rgba(255,255,255,0.1);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 30px;
+    text-align: center;
+}
+
+/* Active hub item */
+.hub-dropdown-item.active {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+}
+
+/* Add arrow indicator */
+/* .nav-item.has-dropdown > .nav-link::after {
+    content: '\e9c5';
+    font-family: 'Phosphor';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    opacity: 0.5;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+} */
+
+.nav-item:hover > .nav-link::after {
+    transform: translateY(-50%) rotate(90deg);
+}
+
+/* Ensure dropdown is visible on hover */
+.nav-item {
+    position: relative;
+}
+
+/* Add some spacing for the dropdown */
+.nav-item > .nav-link {
+    padding-right: 2.5rem;
+}
+
+/* Fix for sidebar overflow */
+.sidebar-content {
+    overflow: visible !important;
+}
+
+/* Ensure dropdown is above other elements */
+.sidebar-main {
+    z-index: 100;
+}
+
+/* Ensure all menu items have consistent structure */
+.nav-link > * {
+    display: flex;
+    align-items: center;
+}
+
+/* Fix for icon alignment */
+.nav-link {
+    display: flex !important;
+    align-items: center !important;
+    padding: 0.75rem 1rem !important;
+    position: relative;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+}
+
+/* Icon wrapper styles */
+.nav-icon-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+    flex-shrink: 0 !important;
+}
+
+/* Fix for text alignment */
+.nav-link .text-container {
+    display: inline-block !important;
+    white-space: nowrap !important;
+    font-size: 14px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Fix for badge alignment */
+.nav-link .badge {
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    /* min-width: 28px !important; */
+    text-align: center !important;
+    width: 20px;
+    height: 20px;
+    font-size:10px;
+    /* padding: 8px !important; */
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+
+}
+
+/* Ensure consistent icon sizes */
+.nav-icon-wrapper i {
+    font-size: 18px !important;
+    line-height: 1 !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+/* Fix for dropdown arrow */
+.nav-item> .nav-link {
+    padding-right: 2.5rem !important;
+}
+
+/* .nav-item.has-dropdown > .nav-link::after {
+    position: absolute !important;
+    right: 1rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+} */
+
+/* Active state styles */
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.nav-link.active .text-container {
+    font-weight: 500 !important;
+}
+
+/* Hover effect */
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix for sidebar overflow */
+.sidebar-content,
+.nav-sidebar {
+    overflow: visible !important;
+}
+
+/* Ensure dropdown is above other elements */
+.sidebar-main {
+    z-index: 100 !important;
+} 
+
+.nav-link{
+    padding: 5px 10px !important;
+}
